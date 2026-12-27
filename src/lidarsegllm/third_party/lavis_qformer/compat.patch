@@ -1,0 +1,44 @@
+--- /tmp/claude-1000/s/710852162608/scratchpad/Qformer.orig.py	2026-12-26 16:06:04.733413705 +0900
++++ "/home/anda/Storage/ssd/johnny/experiment/Lidar Universal Segmentation Model/src/lidarsegllm/third_party/lavis_qformer/Qformer.py"	2026-12-26 21:06:17.324052489 +0900
+@@ -36,8 +36,9 @@
+     SequenceClassifierOutput,
+     TokenClassifierOutput,
+ )
+-from transformers.modeling_utils import (
+-    PreTrainedModel,
++from transformers.modeling_utils import PreTrainedModel
++# COMPAT: these helpers live in transformers.pytorch_utils in recent releases.
++from transformers.pytorch_utils import (
+     apply_chunking_to_forward,
+     find_pruneable_heads_and_indices,
+     prune_linear_layer,
+@@ -201,6 +202,29 @@
+ 
+         past_key_value = (key_layer, value_layer)
+ 
++        # LOCAL CHANGE (memory): fused attention, same math as the eager path below (additive mask, attention
++        # dropout). The eager path materialises [B, heads, Q, K] scores, which is prohibitive for K = 32,400 BEV tokens.
++        if (
++            self.position_embedding_type == "absolute"
++            and head_mask is None
++            and not output_attentions
++            and not (is_cross_attention and self.save_attention)
++        ):
++            if attention_mask is not None:
++                attention_mask = attention_mask.to(query_layer.dtype)
++            context_layer = F.scaled_dot_product_attention(
++                query_layer,
++                key_layer,
++                value_layer,
++                attn_mask=attention_mask,
++                dropout_p=self.dropout.p if self.training else 0.0,
++            )
++            context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
++            context_layer = context_layer.view(
++                context_layer.size()[:-2] + (self.all_head_size,)
++            )
++            return (context_layer, past_key_value)
++
+         # Take the dot product between "query" and "key" to get the raw attention scores.
+         attention_scores = torch.matmul(query_layer, key_layer.transpose(-1, -2))
+ 

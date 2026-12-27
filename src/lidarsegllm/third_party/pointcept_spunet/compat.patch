@@ -1,0 +1,34 @@
+--- /tmp/claude-1000/s/710852162608/scratchpad/spunet.orig.py	2026-12-27 14:29:01.271917507 +0900
++++ "/home/anda/Storage/ssd/johnny/experiment/Lidar Universal Segmentation Model/src/lidarsegllm/third_party/pointcept_spunet/spconv_unet_v1m1_base.py"	2026-12-27 14:29:01.278009061 +0900
+@@ -12,12 +12,27 @@
+ import torch.nn as nn
+ 
+ import spconv.pytorch as spconv
+-from torch_geometric.utils import scatter
+ 
+-from timm.layers import trunc_normal_
++# COMPAT (vendored outside the Pointcept package): local stand-ins for pointcept imports.
++from torch.nn.init import trunc_normal_  # same function as timm's trunc_normal_
+ 
+-from pointcept.models.builder import MODELS
+-from pointcept.models.utils import offset2batch
++
++class _Registry:  # replaces pointcept.models.builder.MODELS (decorator only)
++    @staticmethod
++    def register_module(*args, **kwargs):
++        return lambda cls: cls
++
++
++MODELS = _Registry()
++
++
++def offset2batch(offset):  # copied from pointcept.models.utils; only used by the unused SpUNetBase.forward
++    bincount = torch.diff(offset, prepend=torch.tensor([0], device=offset.device, dtype=torch.long))
++    return torch.arange(len(bincount), device=offset.device).repeat_interleave(bincount)
++
++
++def scatter(*args, **kwargs):  # torch_geometric's scatter is only used when enc_mode=True (not used here)
++    raise NotImplementedError("enc_mode needs torch_geometric")
+ 
+ 
+ class BasicBlock(spconv.SparseModule):
