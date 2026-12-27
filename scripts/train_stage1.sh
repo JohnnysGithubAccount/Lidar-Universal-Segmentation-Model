@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage 1: backbone pretraining, LLM-free. Class-agnostic masks + CLIP-text name embedding per mask.
+# Stage 1: backbone pretraining, LLM-free. Class-agnostic objectness only (no class names, no CLIP head).
 # Extra args are passed through, e.g.  scripts/train_stage1.sh --max-steps 100
 set -e; source "$(dirname "$0")/_env.sh"
 "$PYTHON" -m lidarsegllm.train.run --stage 1 --out "$RUNS/stage1" \

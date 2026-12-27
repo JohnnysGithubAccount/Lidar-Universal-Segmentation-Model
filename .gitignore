@@ -12,3 +12,4 @@ wandb/
 .env
 runs/
 drawing/*
+markdown_note/

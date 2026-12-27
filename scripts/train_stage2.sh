@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage 2: vision-language alignment + localization. Encoder frozen (from stage 1); VAT + LoRA + decoder train.
+# Stage 2: vision-language alignment + localization. Encoder from stage 1 stays trainable at a low LR (2e-5); VAT + LoRA + decoder train.
 # Open-vocab masks with VLM names + per-view captions (nuScenes pseudo-labels).
 set -e; source "$(dirname "$0")/_env.sh"
 "$PYTHON" -m lidarsegllm.train.run --stage 2 --out "$RUNS/stage2" --init "${INIT:-$RUNS/stage1/final.pt}" --llm-path "$LLM" \

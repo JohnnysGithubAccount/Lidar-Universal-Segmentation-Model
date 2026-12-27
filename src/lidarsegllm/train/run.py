@@ -5,6 +5,7 @@ Single GPU, bf16 autocast, gradient accumulation, AdamW with per-group LR + warm
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import math
 import os
@@ -108,6 +109,7 @@ def main():
     ap.add_argument("--resume", action="store_true", help="continue from OUT/last.pt")
     ap.add_argument("--llm-path", help="HF dir of the LLM (stages 2, 3)")
     ap.add_argument("--clip-model", default="ViT-B/16")
+    ap.add_argument("--w-name", type=float, help="enable the optional CLIP-name loss (default 0: off in all stages)")
     ap.add_argument("--kitti-pseudo"), ap.add_argument("--kitti-stride", type=int, default=1)
     ap.add_argument("--nusc-pseudo"), ap.add_argument("--nusc-root")
     ap.add_argument("--kitti-gt-root"), ap.add_argument("--kitti-gt-seqs", default="00"), ap.add_argument("--kitti-gt-stride", type=int, default=5)
@@ -122,6 +124,8 @@ def main():
     ap.add_argument("--disable-native-triton", action="store_true", help="torch>=2.14 native Triton ops need a C compiler")
     args = ap.parse_args()
     spec = STAGES[args.stage]
+    if args.w_name is not None:
+        spec = dataclasses.replace(spec, w_name=args.w_name)
     if args.disable_native_triton:
         import torch._native.registry as reg
         reg.deregister_op_overrides(disable_dsl_names="triton")
